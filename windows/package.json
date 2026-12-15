@@ -1,0 +1,46 @@
+{
+  "name": "worklog-panel",
+  "productName": "업무관리",
+  "version": "0.1.0",
+  "description": "업무관리",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "htm": "^3.1.1",
+    "koffi": "^3.5.0",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "pretendard": "^1.3.9"
+  },
+  "build": {
+    "appId": "io.github.2junhee07.worklog-panel",
+    "productName": "업무관리",
+    "executableName": "WorklogPanel",
+    "files": [
+      "src/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "artifactName": "WorklogPanel-Setup-${version}.${ext}",
+      "shortcutName": "업무관리"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  }
+}
