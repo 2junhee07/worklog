@@ -222,3 +222,19 @@ test('search matches title, body, requester and project name', () => {
   assert.deepEqual(ids('  '), [])
   assert.deepEqual(ids('없는말'), [])
 })
+
+test('pinned entry persists and only pinned entries write the key', () => {
+  let [data, p] = c.addProject(c.emptyData(), 'A')
+  let a
+  ;[data, a] = c.addEntry(data, { projectId: p.id, title: '계정 정보', dates: [d(10)] })
+  ;[data] = c.addEntry(data, { projectId: p.id, title: '회의', dates: [d(15)] })
+  assert.equal(a.pinned, false)
+  data = c.setPinned(data, true, a.id)
+  assert.deepEqual(reload(data), data)
+  assert.deepEqual(JSON.parse(c.encodeFile(data)).entries.map((e) => e.pinned), [true, undefined])
+  data = c.updateEntry(data, { ...data.entries[0], title: '계정 정보 수정' })
+  assert.equal(data.entries[0].pinned, true)
+  data = c.setPinned(data, false, a.id)
+  assert.deepEqual(reload(data).entries.map((e) => e.pinned), [false, false])
+  assert.equal(code(() => c.setPinned(data, true, 'X')), 'unknownEntry')
+})

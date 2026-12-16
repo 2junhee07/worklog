@@ -347,3 +347,24 @@ private func d(_ day: Int) -> Day { Day(year: 2026, month: 12, day: day) }
     #expect(s.search("  ").isEmpty)
     #expect(s.search("없는말").isEmpty)
 }
+
+@MainActor
+@Test func pinnedEntryPersistsAndOnlyPinnedWriteTheKey() throws {
+    let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+    let url = dir.appendingPathComponent("data.json"); let clock = TickClock()
+    let s = WorklogStore(fileURL: url, now: { clock.now() })
+    let p = try s.addProject(name: "A")
+    let a = try s.addEntry(projectId: p.id, title: "계정 정보", requester: nil, date: d(10))
+    try s.addEntry(projectId: p.id, title: "회의", requester: nil, date: d(15))
+    #expect(!a.pinned)
+    try s.setPinned(true, entryId: a.id)
+    #expect(WorklogStore(fileURL: url).entries.map(\.pinned) == [true, false])
+    let raw = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+    #expect((raw["entries"] as! [[String: Any]]).map { $0["pinned"] as? Bool } == [true, nil])
+    var edited = s.entries[0]; edited.title = "계정 정보 수정"
+    try s.updateEntry(edited)
+    #expect(s.entries[0].pinned)
+    try s.setPinned(false, entryId: a.id)
+    #expect(WorklogStore(fileURL: url).entries.map(\.pinned) == [false, false])
+    #expect(throws: WorklogError.unknownEntry) { try s.setPinned(true, entryId: UUID()) }
+}

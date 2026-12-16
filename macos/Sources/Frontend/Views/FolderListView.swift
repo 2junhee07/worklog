@@ -96,11 +96,11 @@ struct FolderListView: View {
         dayGroups(results, lead: .project)
     }
 
-    private func dayGroups(_ entries: [Entry], lead: EntryRow.Lead) -> some View {
+    private func dayGroups(_ entries: [Entry], lead: EntryRow.Lead, pinnable: Bool = false) -> some View {
         ForEach(entries.groupedByDay(), id: \.day) { group in
             Text(group.day.longLabel).sectionHeader()
             RowGroup {
-                ForEach(group.entries) { EntryRow(store: store, state: state, entry: $0, lead: lead) }
+                ForEach(group.entries) { EntryRow(store: store, state: state, entry: $0, lead: lead, pinnable: pinnable) }
             }
         }
     }
@@ -202,7 +202,18 @@ struct FolderListView: View {
         if entries.isEmpty {
             Text("위 입력칸에 첫 기록을 남겨보세요.").emptyNote()
         }
-        dayGroups(entries, lead: projectId == nil ? .project : .none)
+        if projectId == nil {
+            dayGroups(entries, lead: .project)
+        } else {
+            let pinned = entries.filter(\.pinned)
+            if !pinned.isEmpty {
+                Text("고정됨").sectionHeader()
+                RowGroup {
+                    ForEach(pinned) { EntryRow(store: store, state: state, entry: $0, pinnable: true) }
+                }
+            }
+            dayGroups(entries.filter { !$0.pinned }, lead: .none, pinnable: true)
+        }
     }
 
     private func row(_ title: String, icon: String, color: Color, count: Int, open: Folder) -> some View {

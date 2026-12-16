@@ -8,6 +8,7 @@ struct EntryRow: View {
     let state: PanelState
     let entry: Entry
     var lead = Lead.none
+    var pinnable = false
 
     var body: some View {
         Button { state.memo = entry } label: {
@@ -41,6 +42,11 @@ struct EntryRow: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            if pinnable {
+                Button(entry.pinned ? "고정 해제" : "상단 고정") {
+                    state.attempt { try store.setPinned(!entry.pinned, entryId: entry.id) }
+                }
+            }
             Button("삭제", role: .destructive) { state.attempt { try store.deleteEntry(entry.id) } }
         }
     }

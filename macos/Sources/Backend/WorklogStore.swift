@@ -83,6 +83,11 @@ public final class WorklogStore {
         try mutate { entries[i] = clean }
     }
 
+    public func setPinned(_ pinned: Bool, entryId: UUID) throws {
+        guard let i = entries.firstIndex(where: { $0.id == entryId }) else { throw WorklogError.unknownEntry }
+        try mutate { entries[i].pinned = pinned }
+    }
+
     public func deleteEntry(_ id: UUID) throws { try mutate { entries.removeAll { $0.id == id } } }
 
     public func entries(inProject id: UUID?) -> [Entry] {
