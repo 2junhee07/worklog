@@ -29,6 +29,7 @@ public struct Entry: Codable, Identifiable, Hashable, Sendable {
     public var requester: String?
     public var dates: [Day]
     public let createdAt: Date
+    public var pinned = false
 
     public init(id: UUID, projectId: UUID, title: String, body: String = "", requester: String?, dates: [Day],
                 createdAt: Date) {
@@ -56,7 +57,7 @@ public struct Entry: Codable, Identifiable, Hashable, Sendable {
 }
 
 extension Entry {
-    private enum CodingKeys: String, CodingKey { case id, projectId, title, body, requester, date, dates, createdAt }
+    private enum CodingKeys: String, CodingKey { case id, projectId, title, body, requester, date, dates, createdAt, pinned }
     private enum LegacyKeys: String, CodingKey { case content }
 
     public init(from decoder: Decoder) throws {
@@ -70,6 +71,7 @@ extension Entry {
         let first = try c.decode(Day.self, forKey: .date)
         dates = Set((try c.decodeIfPresent([Day].self, forKey: .dates) ?? []) + [first]).sorted()
         createdAt = try c.decode(Date.self, forKey: .createdAt)
+        pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -82,6 +84,7 @@ extension Entry {
         try c.encode(date, forKey: .date)
         if dates.count > 1 { try c.encode(dates, forKey: .dates) }
         try c.encode(createdAt, forKey: .createdAt)
+        if pinned { try c.encode(true, forKey: .pinned) }
     }
 }
 

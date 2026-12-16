@@ -139,6 +139,7 @@ export function decodeFile(json) {
       requester: isMissing(e.requester) ? null : text(e.requester),
       dates: sortedSet([...more, first]),
       createdAt: instant(e.createdAt),
+      pinned: e.pinned === true,
     }
   })
   return { projects: projects.sort((a, b) => cmp(a.createdAt, b.createdAt)), entries: mergedBatches(entries) }
@@ -152,6 +153,7 @@ export function encodeFile({ projects, entries }) {
       date: e.dates[0],
       ...(e.dates.length > 1 && { dates: e.dates }),
       id: e.id,
+      ...(e.pinned && { pinned: true }),
       projectId: e.projectId,
       ...(e.requester !== null && { requester: e.requester }),
       title: e.title,
@@ -222,13 +224,18 @@ export const deleteProject = (data, id) => ({
 export const entryCount = (data, id) => data.entries.filter((e) => e.projectId === id).length
 
 export function addEntry(data, { projectId, title, body = '', requester = null, dates }, now = new Date()) {
-  const entry = validated(data, { id: newId(), projectId, title, body, requester, dates: [...dates], createdAt: stamp(now) })
+  const entry = validated(data, { id: newId(), projectId, title, body, requester, dates: [...dates], createdAt: stamp(now), pinned: false })
   return [{ ...data, entries: [...data.entries, entry] }, entry]
 }
 
 export function updateEntry(data, entry) {
   const i = indexOrFail(data.entries, entry.id, 'unknownEntry')
   return { ...data, entries: replaced(data.entries, i, validated(data, entry)) }
+}
+
+export function setPinned(data, pinned, id) {
+  const i = indexOrFail(data.entries, id, 'unknownEntry')
+  return { ...data, entries: replaced(data.entries, i, { ...data.entries[i], pinned }) }
 }
 
 export const deleteEntry = (data, id) => ({ ...data, entries: data.entries.filter((e) => e.id !== id) })

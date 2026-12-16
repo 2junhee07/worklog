@@ -294,12 +294,15 @@ function EntryForm({ draft, setDraft }) {
   </div>`
 }
 
-function EntryRow({ entry, lead = 'none' }) {
+function EntryRow({ entry, lead = 'none', pinnable = false }) {
   const { data, attempt, openMemo, openMenu } = useContext(Ctx)
   const first = c.bodyLines(entry.body)[0]
   const menu = (e) => {
     e.preventDefault()
-    openMenu({ x: e.clientX, y: e.clientY }, [{ label: '삭제', danger: true, action: () => attempt((d) => c.deleteEntry(d, entry.id)) }])
+    openMenu({ x: e.clientX, y: e.clientY }, [
+      ...(pinnable ? [{ label: entry.pinned ? '고정 해제' : '상단 고정', action: () => attempt((d) => c.setPinned(d, !entry.pinned, entry.id)) }] : []),
+      { label: '삭제', danger: true, action: () => attempt((d) => c.deleteEntry(d, entry.id)) },
+    ])
   }
   return html`<button class="row entry" onClick=${() => openMemo(entry)} onContextMenu=${menu}>
     ${lead === 'project' && html`<span class="dot" style=${`background:${projectColor(entry.projectId, data.projects)}`} />`}
@@ -319,10 +322,10 @@ function statusItems(project, attempt) {
   }))
 }
 
-function DayGroups({ entries, lead }) {
+function DayGroups({ entries, lead, pinnable = false }) {
   return c.groupedByDay(entries).map((g) => html`<section key=${g.day}>
     <${SectionHeader}>${c.longLabel(g.day)}<//>
-    <${RowGroup}>${g.entries.map((e) => html`<${EntryRow} key=${e.id} entry=${e} lead=${lead} />`)}<//>
+    <${RowGroup}>${g.entries.map((e) => html`<${EntryRow} key=${e.id} entry=${e} lead=${lead} pinnable=${pinnable} />`)}<//>
   </section>`)
 }
 
@@ -337,6 +340,7 @@ function FolderList({ setDraft, doneExpanded, setDoneExpanded, search, setSearch
     const projectId = folder === 'all' ? null : folder
     const project = data.projects.find((p) => p.id === projectId)
     const entries = c.entriesInProject(data, projectId)
+    const pinned = projectId === null ? [] : entries.filter((e) => e.pinned)
     return html`<div class="folder" key="folder">
       <button class="back" onClick=${() => setFolder(null)}><${Icon} name="chevronLeft" size=${13} weight=${2.2} />사업</button>
       <div class="folder-head">
@@ -349,7 +353,12 @@ function FolderList({ setDraft, doneExpanded, setDoneExpanded, search, setSearch
         <div class="callout secondary">기록 ${entries.length}개</div>
       </div>
       ${entries.length === 0 && html`<div class="empty">위 입력칸에 첫 기록을 남겨보세요.</div>`}
-      <${DayGroups} entries=${entries} lead=${projectId === null ? 'project' : 'none'} />
+      ${pinned.length > 0 && html`<section key="pinned">
+        <${SectionHeader}>고정됨<//>
+        <${RowGroup}>${pinned.map((e) => html`<${EntryRow} key=${e.id} entry=${e} pinnable />`)}<//>
+      </section>`}
+      <${DayGroups} entries=${projectId === null ? entries : entries.filter((e) => !e.pinned)}
+        lead=${projectId === null ? 'project' : 'none'} pinnable=${projectId !== null} />
     </div>`
   }
 

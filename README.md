@@ -7,11 +7,11 @@
 화면 끝에 숨어 있다가 마우스를 대면 나오는 업무 기록 패널입니다.<br>
 한 일을 사업별로 바로 적어 두고, 주간 보고용 정리를 버튼 하나로 복사합니다.
 
-[![최신 버전](https://img.shields.io/github/v/release/2junhee07/worklog-panel?label=%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84)](https://github.com/2junhee07/worklog-panel/releases/latest)
+[![최신 버전](https://img.shields.io/github/v/release/2junhee07/worklog?label=%EC%B5%9C%EC%8B%A0%20%EB%B2%84%EC%A0%84)](https://github.com/2junhee07/worklog/releases/latest)
 ![macOS 15 이상](https://img.shields.io/badge/macOS-15%2B-black?logo=apple)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows)
 
-**[다운로드](https://github.com/2junhee07/worklog-panel/releases/latest)**
+**[다운로드](https://github.com/2junhee07/worklog/releases/latest)**
 
 </div>
 
@@ -44,7 +44,7 @@
 
 ## 설치
 
-[Releases](https://github.com/2junhee07/worklog-panel/releases/latest)에서 내 컴퓨터에 맞는 파일을 받습니다.
+[Releases](https://github.com/2junhee07/worklog/releases/latest)에서 내 컴퓨터에 맞는 파일을 받습니다.
 
 ### macOS
 
