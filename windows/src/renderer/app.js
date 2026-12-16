@@ -531,6 +531,7 @@ function MemoPage({ entry, leaving, close }) {
   const [projectId, setProjectId] = useState(entry.projectId)
   const [requester, setRequester] = useState(entry.requester ?? '')
   const [dates, setDates] = useState(entry.dates)
+  const [pinned, setPinned] = useState(entry.pinned)
   const bodyRef = useRef()
   useEffect(() => {
     const el = bodyRef.current
@@ -540,7 +541,7 @@ function MemoPage({ entry, leaving, close }) {
   const changed = title !== entry.title || body !== entry.body || projectId !== entry.projectId
     || (requester || null) !== entry.requester || !sameDays(sorted(dates), entry.dates)
   const save = async () => {
-    if (await attempt((d) => c.updateEntry(d, { ...entry, title, body, projectId, requester, dates: sorted(dates) }))) close()
+    if (await attempt((d) => c.updateEntry(d, { ...entry, pinned, title, body, projectId, requester, dates: sorted(dates) }))) close()
   }
   const back = () => {
     if (!changed) { close(); return }
@@ -549,6 +550,7 @@ function MemoPage({ entry, leaving, close }) {
       buttons: [{ label: '저장', role: 'default', action: save }, { label: '버리기', role: 'destructive', action: close }, { label: '취소', role: 'cancel' }],
     })
   }
+  const togglePin = async () => { if (await attempt((d) => c.setPinned(d, !pinned, entry.id))) setPinned(!pinned) }
   const remove = () => openDialog({
     title: '이 기록을 삭제할까요?',
     buttons: [{ label: '취소', role: 'cancel' }, { label: '삭제', role: 'destructive', action: async () => { if (await attempt((d) => c.deleteEntry(d, entry.id))) close() } }],
@@ -557,7 +559,10 @@ function MemoPage({ entry, leaving, close }) {
   useEffect(() => () => { delete keys.memoSave; delete keys.memoBack }, [])
 
   return html`<div class=${cls('memo', leaving ? 'leaving' : 'entering')}>
-    <button class="back" onClick=${back}><${Icon} name="chevronLeft" size=${13} weight=${2.2} />뒤로</button>
+    <div class="memo-top">
+      <button class="back" onClick=${back}><${Icon} name="chevronLeft" size=${13} weight=${2.2} />뒤로</button>
+      <button class="pin-toggle" onClick=${togglePin}>${pinned ? '고정 해제' : '상단 고정'}</button>
+    </div>
     <input class="bare memo-title" aria-label="제목" placeholder="제목" value=${title} onInput=${(e) => setTitle(e.target.value)} />
     <textarea ref=${bodyRef} class="memo-body" aria-label="내용" placeholder="내용" value=${body} onInput=${(e) => setBody(e.target.value)} />
     <${EntryChips} projectId=${projectId} setProjectId=${setProjectId} requester=${requester} setRequester=${setRequester}

@@ -21,13 +21,19 @@ struct MemoPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button(action: back) {
-                HStack(spacing: 2) {
-                    Image(systemName: "chevron.left").fontWeight(.semibold)
-                    Text("뒤로")
+            HStack {
+                Button(action: back) {
+                    HStack(spacing: 2) {
+                        Image(systemName: "chevron.left").fontWeight(.semibold)
+                        Text("뒤로")
+                    }
+                    .foregroundStyle(.blue)
+                    .contentShape(Rectangle())
                 }
-                .foregroundStyle(.blue)
-                .contentShape(Rectangle())
+                Spacer()
+                Button(action: togglePin) {
+                    Text(entry.pinned ? "고정 해제" : "상단 고정").foregroundStyle(.blue).contentShape(Rectangle())
+                }
             }
             .buttonStyle(.plain)
             .padding(.top, 2)
@@ -95,7 +101,13 @@ struct MemoPage: View {
     }
 
     private func back() {
-        if entry == original && dates == Set(original.dates) { state.memo = nil } else { confirmingDiscard = true }
+        var unchanged = original
+        unchanged.pinned = entry.pinned
+        if entry == unchanged && dates == Set(original.dates) { state.memo = nil } else { confirmingDiscard = true }
+    }
+
+    private func togglePin() {
+        if state.attempt({ try store.setPinned(!entry.pinned, entryId: entry.id) }) { entry.pinned.toggle() }
     }
 
     private func save() {
