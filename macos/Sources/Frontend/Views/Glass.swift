@@ -19,7 +19,7 @@ let panelShape = RoundedRectangle(cornerRadius: 30, style: .continuous)
 extension View {
     @ViewBuilder func panelSurface() -> some View {
         if #available(macOS 26, *) {
-            glassEffect(.regular, in: panelShape)
+            background { Color.clear.glassEffect(.regular, in: panelShape) }
         } else {
             background(.ultraThinMaterial, in: panelShape)
                 .overlay(panelShape.strokeBorder(.white.opacity(0.4), lineWidth: 0.5))
