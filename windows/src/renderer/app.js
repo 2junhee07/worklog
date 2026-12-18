@@ -332,6 +332,8 @@ function DayGroups({ entries, lead, pinnable = false }) {
 function FolderList({ setDraft, doneExpanded, setDoneExpanded, search, setSearch }) {
   const { data, attempt, openMenu, openDialog } = useContext(Ctx)
   const [folder, setFolder] = useState(null)
+  const [dragging, setDragging] = useState(null)
+  const [dropTarget, setDropTarget] = useState(null)
   const [newName, setNewName] = useState('')
   const enter = useEnter(() => addProject())
   const addProject = async () => { if (await attempt((d) => c.addProject(d, newName))) setNewName('') }
@@ -382,9 +384,24 @@ function FolderList({ setDraft, doneExpanded, setDoneExpanded, search, setSearch
     ])
   }
 
-  const row = (title, icon, color, count, open, onContextMenu) => html`<button class="row folder-row"
+  const endDrag = () => { setDragging(null); setDropTarget(null) }
+  const dragProps = (project) => ({
+    draggable: true,
+    onDragStart: (e) => { e.dataTransfer.setData('text/plain', project.id); e.dataTransfer.effectAllowed = 'move'; setTimeout(() => setDragging(project)) },
+    onDragEnd: endDrag,
+  })
+  const dropProps = (status) => {
+    if (!dragging || dragging.status === status) return {}
+    return {
+      onDragOver: (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; setDropTarget(status) },
+      onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropTarget((t) => (t === status ? null : t)) },
+      onDrop: (e) => { e.preventDefault(); const id = dragging.id; endDrag(); attempt((d) => c.setStatus(d, status, id)) },
+    }
+  }
+
+  const row = (title, icon, color, count, open, onContextMenu, project) => html`<button class="row folder-row"
     onClick=${() => { setFolder(open); if (open !== 'all') setDraft((d) => ({ ...d, projectId: open })) }}
-    onContextMenu=${onContextMenu}>
+    onContextMenu=${onContextMenu} ...${project ? dragProps(project) : {}}>
     <span class="tile" style=${`background:${color}`}><${Icon} name=${icon} size=${12} weight=${1.9} /></span>
     <span class="grow ellipsis">${title}</span>
     <span class="count">${count}</span>
@@ -409,16 +426,17 @@ function FolderList({ setDraft, doneExpanded, setDoneExpanded, search, setSearch
     <${RowGroup} inset=${44}>${row('전체', 'tray', '#8e8e93', data.entries.length, 'all')}<//>
     ${c.STATUSES.map((status) => {
       const projects = data.projects.filter((p) => p.status === status)
-      if (!projects.length) return null
+      if (!projects.length && !dragging) return null
       const label = html`${c.STATUS_LABEL[status]}<span class="count tertiary">${projects.length}</span>`
-      return html`<section key=${status}>
+      return html`<section key=${status} class=${cls('status-section', dropTarget === status && 'drop-target')} ...${dropProps(status)}>
         ${status === 'done'
           ? html`<button class="section-header toggle" aria-expanded=${doneExpanded} onClick=${() => setDoneExpanded(!doneExpanded)}>
               ${label}<span class="grow" /><span class=${cls('disclosure', doneExpanded && 'open')}><${Icon} name="chevronRight" size=${11} weight=${2.2} /></span>
             </button>`
           : html`<${SectionHeader}>${label}<//>`}
-        ${(status !== 'done' || doneExpanded) && html`<${RowGroup} inset=${44}>
-          ${projects.map((p) => row(p.name, 'folder', projectColor(p.id, data.projects), c.entryCount(data, p.id), p.id, projectMenu(p)))}
+        ${!projects.length ? html`<div class="group drop-empty">여기로 옮기기</div>`
+          : (status !== 'done' || doneExpanded) && html`<${RowGroup} inset=${44}>
+          ${projects.map((p) => row(p.name, 'folder', projectColor(p.id, data.projects), c.entryCount(data, p.id), p.id, projectMenu(p), p))}
         <//>`}
       </section>`
     })}

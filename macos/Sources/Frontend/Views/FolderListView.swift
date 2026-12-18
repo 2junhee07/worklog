@@ -9,6 +9,8 @@ struct FolderListView: View {
     @State private var renaming: Project?
     @State private var renameText = ""
     @State private var deleting: Project?
+    @State private var dragging: UUID?
+    @State private var dropTarget: ProjectStatus?
 
     enum Folder: Hashable { case all, project(UUID) }
 
@@ -40,12 +42,31 @@ struct FolderListView: View {
         }
         ForEach(ProjectStatus.allCases, id: \.self) { status in
             let projects = store.projects.filter { $0.status == status }
-            if !projects.isEmpty {
-                statusHeader(status, count: projects.count)
-                if status != .done || state.doneExpanded {
-                    RowGroup(separatorInset: 44) {
-                        ForEach(projects, content: projectRow)
+            if !projects.isEmpty || dragging != nil {
+                VStack(alignment: .leading, spacing: 0) {
+                    statusHeader(status, count: projects.count)
+                    if projects.isEmpty {
+                        RowGroup {
+                            Text("여기로 옮기기").foregroundStyle(.tertiary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 10)
+                        }
+                    } else if status != .done || state.doneExpanded {
+                        RowGroup(separatorInset: 44) {
+                            ForEach(projects, content: projectRow)
+                        }
                     }
+                }
+                .background(.blue.opacity(dropTarget == status ? 0.15 : 0), in: .rect(cornerRadius: 16, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(.blue, lineWidth: 2)
+                        .opacity(dropTarget == status ? 1 : 0)
+                }
+                .dropDestination(for: String.self) { ids, _ in
+                    move(ids.first, to: status)
+                } isTargeted: { on in
+                    if on { dropTarget = status } else if dropTarget == status { dropTarget = nil }
                 }
             }
         }
@@ -108,6 +129,13 @@ struct FolderListView: View {
     private func projectRow(_ project: Project) -> some View {
         row(project.name, icon: "folder", color: projectColor(project.id, in: store.projects),
             count: store.entryCount(inProject: project.id), open: .project(project.id))
+        .draggable(project.id.uuidString) {
+            Text(project.name)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 10, style: .continuous))
+        }
+        .onDragChange { dragging = $0 ? project.id : nil }
         .contextMenu {
             Button("이름 변경") { renameText = project.name; renaming = project }
             statusPicker(project).pickerStyle(.menu)
@@ -217,31 +245,56 @@ struct FolderListView: View {
     }
 
     private func row(_ title: String, icon: String, color: Color, count: Int, open: Folder) -> some View {
-        Button {
+        let action = {
             openFolder = open
             if case .project(let id) = open { state.draft.projectId = id }
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 22, height: 22)
-                    .background(color, in: .rect(cornerRadius: 7, style: .continuous))
-                Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                Text("\(count)").monospacedDigit().foregroundStyle(.secondary)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.tertiary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        return HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 22, height: 22)
+                .background(color, in: .rect(cornerRadius: 7, style: .continuous))
+            Text(title).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text("\(count)").monospacedDigit().foregroundStyle(.secondary)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: action)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, action)
+    }
+
+    private func move(_ raw: String?, to status: ProjectStatus) -> Bool {
+        dragging = nil
+        dropTarget = nil
+        guard let id = raw.flatMap(UUID.init(uuidString:)),
+              store.projects.contains(where: { $0.id == id && $0.status != status }) else { return false }
+        return state.attempt { try store.setStatus(status, projectId: id) }
     }
 
     private func isPresent(_ item: Binding<Project?>) -> Binding<Bool> {
         Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } })
+    }
+}
+
+private extension View {
+    @ViewBuilder func onDragChange(_ change: @escaping (Bool) -> Void) -> some View {
+        if #available(macOS 26, *) {
+            onDragSessionUpdated { session in
+                switch session.phase {
+                case .initial, .active: change(true)
+                default: change(false)
+                }
+            }
+        } else {
+            self
+        }
     }
 }
 
