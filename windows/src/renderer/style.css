@@ -280,8 +280,7 @@ body.inactive .prominent { background: var(--idle); color: var(--idle-text); }
 .disclosure.open { transform: rotate(90deg); }
 
 .empty { color: var(--secondary); text-align: center; padding: 26px 0; }
-.status-section { border-radius: 16px; transition: background 0.15s; }
-.status-section.drop-target { background: color-mix(in srgb, var(--blue) 15%, transparent); outline: 2px solid var(--blue); outline-offset: -2px; }
+.drop-target > .group { background: color-mix(in srgb, var(--blue) 14%, var(--fill)); outline: 2px solid var(--blue); outline-offset: -2px; }
 .drop-empty { padding: 10px 12px; text-align: center; color: var(--tertiary); }
 
 .row {

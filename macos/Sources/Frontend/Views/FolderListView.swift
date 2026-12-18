@@ -45,23 +45,19 @@ struct FolderListView: View {
             if !projects.isEmpty || dragging != nil {
                 VStack(alignment: .leading, spacing: 0) {
                     statusHeader(status, count: projects.count)
-                    if projects.isEmpty {
+                    if !projects.isEmpty && (status != .done || state.doneExpanded) {
+                        RowGroup(separatorInset: 44) {
+                            ForEach(projects, content: projectRow)
+                        }
+                        .dropHighlight(dropTarget == status)
+                    } else if dragging != nil {
                         RowGroup {
                             Text("여기로 옮기기").foregroundStyle(.tertiary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                         }
-                    } else if status != .done || state.doneExpanded {
-                        RowGroup(separatorInset: 44) {
-                            ForEach(projects, content: projectRow)
-                        }
+                        .dropHighlight(dropTarget == status)
                     }
-                }
-                .background(.blue.opacity(dropTarget == status ? 0.15 : 0), in: .rect(cornerRadius: 16, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(.blue, lineWidth: 2)
-                        .opacity(dropTarget == status ? 1 : 0)
                 }
                 .dropDestination(for: String.self) { ids, _ in
                     move(ids.first, to: status)
@@ -284,6 +280,16 @@ struct FolderListView: View {
 }
 
 private extension View {
+    func dropHighlight(_ on: Bool) -> some View {
+        overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(.blue, lineWidth: 2)
+                .background(.blue.opacity(0.12), in: .rect(cornerRadius: 16, style: .continuous))
+                .opacity(on ? 1 : 0)
+                .allowsHitTesting(false)
+        }
+    }
+
     @ViewBuilder func onDragChange(_ change: @escaping (Bool) -> Void) -> some View {
         if #available(macOS 26, *) {
             onDragSessionUpdated { session in

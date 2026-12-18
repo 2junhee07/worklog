@@ -428,16 +428,15 @@ function FolderList({ setDraft, doneExpanded, setDoneExpanded, search, setSearch
       const projects = data.projects.filter((p) => p.status === status)
       if (!projects.length && !dragging) return null
       const label = html`${c.STATUS_LABEL[status]}<span class="count tertiary">${projects.length}</span>`
-      return html`<section key=${status} class=${cls('status-section', dropTarget === status && 'drop-target')} ...${dropProps(status)}>
+      return html`<section key=${status} class=${cls(dropTarget === status && 'drop-target')} ...${dropProps(status)}>
         ${status === 'done'
           ? html`<button class="section-header toggle" aria-expanded=${doneExpanded} onClick=${() => setDoneExpanded(!doneExpanded)}>
               ${label}<span class="grow" /><span class=${cls('disclosure', doneExpanded && 'open')}><${Icon} name="chevronRight" size=${11} weight=${2.2} /></span>
             </button>`
           : html`<${SectionHeader}>${label}<//>`}
-        ${!projects.length ? html`<div class="group drop-empty">여기로 옮기기</div>`
-          : (status !== 'done' || doneExpanded) && html`<${RowGroup} inset=${44}>
+        ${projects.length && (status !== 'done' || doneExpanded) ? html`<${RowGroup} inset=${44}>
           ${projects.map((p) => row(p.name, 'folder', projectColor(p.id, data.projects), c.entryCount(data, p.id), p.id, projectMenu(p), p))}
-        <//>`}
+        <//>` : dragging && html`<div class="group drop-empty">여기로 옮기기</div>`}
       </section>`
     })}
     <div class="new-project">
